@@ -1,5 +1,8 @@
 import os
+import json
 import requests
+from database.db import init_db, save_review
+
 
 def post_pr_comment(message):
     token = os.getenv("GITHUB_TOKEN")
@@ -11,12 +14,13 @@ def post_pr_comment(message):
         return
 
     with open(event_path, "r") as file:
-        event = file.read()
-
-    import json
-    event_data = json.loads(event)
+        event_data = json.load(file)
 
     pr_number = event_data["pull_request"]["number"]
+
+    # Initialize DB & save review
+    init_db()
+    save_review(repo, pr_number, message)
 
     url = f"https://api.github.com/repos/{repo}/issues/{pr_number}/comments"
 
@@ -32,6 +36,6 @@ def post_pr_comment(message):
     response = requests.post(url, headers=headers, json=payload)
 
     if response.status_code == 201:
-        print("✅ Comment posted successfully")
+        print("✅ Comment posted & review saved")
     else:
         print("❌ Failed to post comment:", response.text)
